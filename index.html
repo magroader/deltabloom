@@ -43,12 +43,27 @@
   const signinBtn = document.getElementById("signin");
   const signoutBtn = document.getElementById("signout");
 
+  // Surface OAuth errors (e.g. allow-list rejection) instead of failing silently.
+  const authError = (() => {
+    const params = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const desc = params.get("error_description") || hash.get("error_description");
+    const code = params.get("error") || hash.get("error");
+    if (desc || code) {
+      history.replaceState(null, "", window.location.pathname);
+      return desc || code;
+    }
+    return null;
+  })();
+
   async function render() {
     const { data, error } = await client.auth.getSession();
     if (error) { statusEl.textContent = "Something went wrong. Please try again."; return; }
     const user = data.session?.user;
     if (!user) {
-      statusEl.textContent = "";
+      statusEl.textContent = authError
+        ? "Sign-in was not completed. This app is private."
+        : "";
       signinBtn.classList.remove("hidden");
       signoutBtn.classList.add("hidden");
       return;
