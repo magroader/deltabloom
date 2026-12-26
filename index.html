@@ -78,7 +78,8 @@
     } else if (!profile) {
       statusEl.textContent = "Signed in as " + user.email + ". This account is not on the allow list.";
     } else {
-      statusEl.textContent = "Welcome back, " + profile.email + ". Sign-in test passed.";
+      document.getElementById("tagline").classList.add("hidden");
+      statusEl.textContent = "This website to be built in response to your feedback ❤️";
     }
   }
 
