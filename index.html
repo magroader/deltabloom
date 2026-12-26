@@ -4,101 +4,481 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://neygtzkpjakthdmxzdub.supabase.co wss://neygtzkpjakthdmxzdub.supabase.co; img-src 'self' data:; base-uri 'none'">
+<meta name="theme-color" content="#4a7c59">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Delta Bloom">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://neygtzkpjakthdmxzdub.supabase.co wss://neygtzkpjakthdmxzdub.supabase.co; img-src 'self' data: blob: https://neygtzkpjakthdmxzdub.supabase.co; base-uri 'none'">
 <title>Delta Bloom</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh;
-         display: grid; place-items: center; background: #f4f7f0; color: #243020; }
-  @media (prefers-color-scheme: dark) { body { background: #17201a; color: #e6efe2; } }
-  main { text-align: center; padding: 2rem; max-width: 22rem; }
-  .mark { font-size: 3rem; line-height: 1; }
-  h1 { margin: .5rem 0 .25rem; font-size: 1.8rem; }
-  p { opacity: .8; }
-  button { font: inherit; padding: .7rem 1.4rem; border-radius: 999px; border: 0;
-           background: #4a7c59; color: #fff; cursor: pointer; margin-top: 1rem; }
-  button.secondary { background: transparent; color: inherit; border: 1px solid currentColor; }
-  #status { min-height: 1.4em; font-size: .95rem; }
-  .hidden { display: none; }
+  :root { color-scheme: light dark; --bg:#f4f7f0; --card:#fff; --ink:#243020; --muted:#5c6b58; --accent:#4a7c59; --soft:#e3edda; --line:#d5dfca; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#17201a; --card:#213026; --ink:#e6efe2; --muted:#a9bda2; --accent:#7fb98e; --soft:#2b4030; --line:#38503c; } }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin:0; background:var(--bg); color:var(--ink); }
+  header { text-align:center; padding:1.2rem 1rem .4rem; }
+  header .mark { font-size:2.2rem; }
+  h1 { margin:.2rem 0; font-size:1.6rem; }
+  h2 { font-size:1.1rem; margin:1.2rem 0 .5rem; }
+  .muted { color:var(--muted); font-size:.92rem; }
+  main { max-width:44rem; margin:0 auto; padding:0 1rem 6rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:1rem; margin:.8rem 0; }
+  button { font:inherit; padding:.6rem 1.1rem; border-radius:999px; border:0; background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  button.small { padding:.3rem .8rem; font-size:.88rem; }
+  input, textarea, select { font:inherit; padding:.55rem .7rem; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); width:100%; }
+  label { display:block; font-size:.9rem; color:var(--muted); margin:.6rem 0 .25rem; }
+  nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:var(--card); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; background:none; color:var(--muted); border-radius:0; padding:.8rem 0; font-size:.9rem; }
+  nav button.active { color:var(--accent); font-weight:700; }
+  .hidden { display:none !important; }
+  .row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+  .ratings { display:flex; gap:.5rem; }
+  .ratings button { flex:1; font-size:1.25rem; padding:.8rem 0; background:var(--soft); color:var(--ink); }
+  .ratings button:hover { background:var(--accent); color:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(3.2rem,1fr)); gap:.4rem; }
+  .cell { border-radius:10px; padding:.45rem .2rem; text-align:center; font-size:.8rem; background:var(--soft); }
+  .cell b { display:block; font-size:1rem; }
+  .statuses { display:grid; grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr)); gap:.6rem; }
+  .status-card { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:.7rem; text-align:center; cursor:pointer; color:var(--ink); }
+  .status-card.selected { border-color:var(--accent); background:var(--soft); }
+  .status-card img { width:100%; height:5rem; object-fit:cover; border-radius:10px; }
+  .status-card .ph { font-size:2.4rem; line-height:5rem; }
+  .chip { display:inline-block; background:var(--soft); border-radius:999px; padding:.15rem .6rem; margin:.1rem; font-size:.88rem; }
+  table { border-collapse:collapse; width:100%; font-size:.88rem; }
+  th, td { border:1px solid var(--line); padding:.4rem; text-align:left; vertical-align:top; }
+  .toast { position:fixed; bottom:4.5rem; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:.6rem 1.2rem; border-radius:999px; }
+  .center { text-align:center; }
+  .scrollx { overflow-x:auto; }
 </style>
 </head>
 <body>
+<header><div class="mark" aria-hidden="true">🌸</div><h1>Delta Bloom</h1></header>
 <main>
-  <div class="mark" aria-hidden="true">🌸</div>
-  <h1>Delta Bloom</h1>
-  <p id="tagline">A quiet place to keep track of your days.</p>
-  <p id="status">Loading…</p>
-  <button id="signin" class="hidden">Sign in with Google</button>
-  <button id="signout" class="secondary hidden">Sign out</button>
+  <section id="signedout" class="card center hidden">
+    <p>A quiet place to keep track of your days.</p>
+    <p id="authmsg" class="muted"></p>
+    <button id="signin">Sign in with Google</button>
+  </section>
+  <section id="app" class="hidden">
+    <div id="view"></div>
+    <p class="center"><button id="signout" class="secondary small">Sign out</button></p>
+  </section>
+  <p id="loading" class="center muted">Loading…</p>
 </main>
+<nav id="tabs" class="hidden"></nav>
+<div id="toast" class="toast hidden"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
-  const SUPABASE_URL = "https://neygtzkpjakthdmxzdub.supabase.co";
-  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Om-3J7_B54CGCh03QNoSCQ__CDgTw-R";
-  const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true }
-  });
+"use strict";
+const SUPABASE_URL = "https://neygtzkpjakthdmxzdub.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Om-3J7_B54CGCh03QNoSCQ__CDgTw-R";
+const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true }
+});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
-  const statusEl = document.getElementById("status");
-  const signinBtn = document.getElementById("signin");
-  const signoutBtn = document.getElementById("signout");
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+let toastTimer;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 2600); }
+const todayStr = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const dayOffset = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+const fmtTime = (iso) => new Date(iso).toLocaleString([], { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
+const RATING_WORDS = ["", "rough", "low", "okay", "good", "great"];
+const RATING_COLORS = ["", "#e8a2a2", "#efc48f", "#eee39a", "#b7dd9e", "#7fb98e"];
 
-  // Surface OAuth errors (e.g. allow-list rejection) instead of failing silently.
-  const authError = (() => {
-    const params = new URLSearchParams(window.location.search);
-    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    const desc = params.get("error_description") || hash.get("error_description");
-    const code = params.get("error") || hash.get("error");
-    if (desc || code) {
-      history.replaceState(null, "", window.location.pathname);
-      return desc || code;
-    }
-    return null;
-  })();
+const authError = (() => {
+  const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const d = p.get("error_description") || h.get("error_description") || p.get("error") || h.get("error");
+  if (d) history.replaceState(null, "", location.pathname);
+  return d;
+})();
 
-  async function render() {
-    const { data, error } = await client.auth.getSession();
-    if (error) { statusEl.textContent = "Something went wrong. Please try again."; return; }
-    const user = data.session?.user;
-    if (!user) {
-      statusEl.textContent = authError
-        ? "Sign-in was not completed. This app is private."
-        : "";
-      signinBtn.classList.remove("hidden");
-      signoutBtn.classList.add("hidden");
-      return;
-    }
-    signinBtn.classList.add("hidden");
-    signoutBtn.classList.remove("hidden");
-    // Profile row is created by a database trigger for allow-listed users.
-    const { data: profile, error: profileError } = await client
-      .from("profiles").select("email, created_at").eq("user_id", user.id).maybeSingle();
-    if (profileError) {
-      statusEl.textContent = "Signed in as " + user.email + ", but your profile could not be loaded.";
-    } else if (!profile) {
-      statusEl.textContent = "Signed in as " + user.email + ". This account is not on the allow list.";
-    } else {
-      document.getElementById("tagline").classList.add("hidden");
-      statusEl.textContent = "This website to be built in response to your feedback ❤️";
-    }
+let user = null, tab = "Today";
+let statuses = [], questions = [], settings = null, entries = [], checkins = [], answers = [];
+let photoUrls = {};
+const selected = new Set();
+
+async function loadAll() {
+  const since = new Date(Date.now() - 90*864e5).toISOString();
+  const [st, q, set, en, ch, an] = await Promise.all([
+    client.from("statuses").select("*").order("sort_order").order("created_at"),
+    client.from("wrapup_questions").select("*").order("sort_order").order("created_at"),
+    client.from("user_settings").select("*").eq("user_id", user.id).maybeSingle(),
+    client.from("status_entries").select("*").gte("created_at", since).order("created_at", { ascending:false }),
+    client.from("hourly_checkins").select("*").gte("created_at", since).order("created_at", { ascending:false }),
+    client.from("wrapup_answers").select("*").gte("answer_date", todayStr(dayOffset(-30)))
+  ]);
+  for (const r of [st,q,en,ch,an]) if (r.error) throw r.error;
+  statuses = st.data; questions = q.data; entries = en.data; checkins = ch.data; answers = an.data;
+  settings = set.data;
+  if (!settings) {
+    const { data, error } = await client.from("user_settings").insert({ user_id: user.id }).select().single();
+    if (error) throw error; settings = data;
   }
+  if (!statuses.length) {
+    const names = ["calm","anxious","tired","focused","overwhelmed","okay"];
+    const { data, error } = await client.from("statuses").insert(names.map((name,i)=>({ user_id:user.id, name, sort_order:i }))).select();
+    if (error) throw error; statuses = data.sort((a,b)=>a.sort_order-b.sort_order);
+  }
+  if (!questions.length) {
+    const seed = [
+      { prompt:"How was today overall?", answer_options:["rough","low","okay","good","great"] },
+      { prompt:"Did you sleep well last night?", answer_options:["yes","sort of","no"] },
+      { prompt:"Did you spend time with people you like?", answer_options:["yes","a little","no"] },
+      { prompt:"Best part of today?", answer_options:[] }
+    ];
+    const { data, error } = await client.from("wrapup_questions").insert(seed.map((s,i)=>({ user_id:user.id, sort_order:i, ...s }))).select();
+    if (error) throw error; questions = data.sort((a,b)=>a.sort_order-b.sort_order);
+  }
+  const paths = statuses.map(s=>s.photo_path).filter(Boolean);
+  photoUrls = {};
+  if (paths.length) {
+    const { data } = await client.storage.from("status-photos").createSignedUrls(paths, 3600);
+    (data||[]).forEach(d => { if (d.signedUrl) photoUrls[d.path] = d.signedUrl; });
+  }
+}
+function hourAverages(dateStr) {
+  const byHour = {};
+  for (const c of checkins) {
+    const d = new Date(c.created_at);
+    if (todayStr(d) !== dateStr) continue;
+    (byHour[d.getHours()] ||= []).push(c.rating);
+  }
+  const out = {};
+  for (const [h, rs] of Object.entries(byHour)) out[h] = rs.reduce((a,b)=>a+b,0)/rs.length;
+  return out;
+}
 
-  signinBtn.addEventListener("click", async () => {
-    statusEl.textContent = "Opening Google sign-in…";
-    const { error } = await client.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin + window.location.pathname }
-    });
-    if (error) statusEl.textContent = "Sign-in could not start. Please try again.";
-  });
+function viewToday(v) {
+  const now = new Date();
+  v.append(el("h2", "How are you doing right now?"));
+  const card = el("div", null, "card");
+  const ratings = el("div", null, "ratings");
+  for (let r = 1; r <= 5; r++) {
+    const b = el("button", String(r)); b.title = RATING_WORDS[r];
+    b.onclick = async () => {
+      const { data, error } = await client.from("hourly_checkins").insert({ user_id:user.id, rating:r }).select().single();
+      if (error) return toast("Could not save. Please try again.");
+      checkins.unshift(data); toast("Saved 🌸 " + r + " — " + RATING_WORDS[r]); render();
+    };
+    ratings.append(b);
+  }
+  card.append(ratings, el("p", "1 is rough, 5 is great. Tap whenever you like — each hour is averaged.", "muted"));
+  const avg = hourAverages(todayStr());
+  const grid = el("div", null, "grid");
+  for (let h = settings.checkin_start; h <= settings.checkin_end; h++) {
+    const cell = el("div", null, "cell");
+    const label = ((h+11)%12+1) + (h<12 ? "am" : "pm");
+    cell.append(el("span", label));
+    if (avg[h] != null) { cell.append(el("b", avg[h].toFixed(1))); cell.style.background = RATING_COLORS[Math.round(avg[h])]; cell.style.color = "#243020"; }
+    else cell.append(el("b", "·"));
+    grid.append(cell);
+  }
+  card.append(el("h2", "Today by the hour"), grid);
+  v.append(card);
 
-  signoutBtn.addEventListener("click", async () => {
-    await client.auth.signOut();
-    render();
-  });
+  v.append(el("h2", "How does it feel right now? Pick any that fit."));
+  const scard = el("div", null, "card");
+  const wrap = el("div", null, "statuses");
+  for (const s of statuses) {
+    const c = el("button", null, "status-card" + (selected.has(s.id) ? " selected" : ""));
+    if (s.photo_path && photoUrls[s.photo_path]) { const img = el("img"); img.src = photoUrls[s.photo_path]; img.alt = ""; c.append(img); }
+    else c.append(el("div", "🌸", "ph"));
+    c.append(el("div", s.name));
+    c.onclick = () => { selected.has(s.id) ? selected.delete(s.id) : selected.add(s.id); render(); };
+    wrap.append(c);
+  }
+  scard.append(wrap);
+  const note = el("textarea"); note.placeholder = "Add a note if you like (optional)"; note.rows = 2; note.id = "status-note";
+  const save = el("button", "Save to timeline");
+  save.onclick = async () => {
+    if (!selected.size) return toast("Pick at least one status first.");
+    const chosen = statuses.filter(s => selected.has(s.id));
+    const { data, error } = await client.from("status_entries").insert({
+      user_id:user.id, status_ids:chosen.map(s=>s.id), status_names:chosen.map(s=>s.name),
+      note: note.value.trim() || null }).select().single();
+    if (error) return toast("Could not save. Please try again.");
+    entries.unshift(data); selected.clear(); toast("Saved to your timeline 🌸"); render();
+  };
+  scard.append(el("label", "Note"), note, el("p"), save);
+  v.append(scard);
 
-  client.auth.onAuthStateChange(() => render());
+  const [wh, wm] = settings.wrapup_time.split(":").map(Number);
+  const wrapDue = now.getHours()*60+now.getMinutes() >= wh*60+wm;
+  const answeredToday = answers.some(a => a.answer_date === todayStr());
+  if (wrapDue && !answeredToday && questions.length) {
+    const wc = el("div", null, "card center");
+    wc.append(el("p", "🌸 Time for your daily wrapup, whenever you're ready."));
+    const b = el("button", "Open wrapup"); b.onclick = () => { tab = "Wrapup"; render(); };
+    wc.append(b); v.append(wc);
+  }
+}
+
+function viewTimeline(v) {
+  v.append(el("h2", "Your timeline"));
+  const items = [
+    ...entries.map(e => ({ kind:"entry", at:e.created_at, e })),
+    ...checkins.map(c => ({ kind:"checkin", at:c.created_at, c }))
+  ].sort((a,b) => b.at.localeCompare(a.at)).slice(0, 100);
+  if (!items.length) v.append(el("p", "Nothing here yet. Your check-ins and statuses will appear here.", "muted"));
+  for (const it of items) {
+    const card = el("div", null, "card");
+    card.append(el("div", fmtTime(it.at), "muted"));
+    if (it.kind === "checkin") {
+      card.append(el("p", "Check-in: " + it.c.rating + " — " + RATING_WORDS[it.c.rating]));
+    } else {
+      const row = el("p");
+      it.e.status_names.forEach(n => row.append(el("span", n, "chip")));
+      card.append(row);
+      if (it.e.note) card.append(el("p", it.e.note));
+    }
+    const del = el("button", "Delete", "secondary small");
+    del.onclick = async () => {
+      if (!confirm("Delete this entry?")) return;
+      const table = it.kind === "checkin" ? "hourly_checkins" : "status_entries";
+      const id = it.kind === "checkin" ? it.c.id : it.e.id;
+      const { error } = await client.from(table).delete().eq("id", id);
+      if (error) return toast("Could not delete.");
+      if (it.kind === "checkin") checkins = checkins.filter(x => x.id !== id);
+      else entries = entries.filter(x => x.id !== id);
+      toast("Deleted."); render();
+    };
+    card.append(del);
+    v.append(card);
+  }
+}
+
+async function saveAnswer(questionId, answer) {
+  const { data, error } = await client.from("wrapup_answers").upsert(
+    { user_id:user.id, question_id:questionId, answer_date:todayStr(), answer },
+    { onConflict:"user_id,question_id,answer_date" }).select().single();
+  if (error) return toast("Could not save. Please try again.");
+  answers = answers.filter(a => !(a.question_id===questionId && a.answer_date===todayStr()));
+  answers.push(data); toast("Saved 🌸"); render();
+}
+
+function viewWrapup(v) {
+  v.append(el("h2", "Daily wrapup"));
+  v.append(el("p", "Starts at " + settings.wrapup_time.slice(0,5) + " — change that in Customize. Answer in any order, skip anything.", "muted"));
+  for (const q of questions) {
+    const card = el("div", null, "card");
+    card.append(el("p", q.prompt));
+    const current = answers.find(a => a.question_id===q.id && a.answer_date===todayStr());
+    const row = el("div", null, "row");
+    for (const opt of q.answer_options) {
+      const b = el("button", opt, current && current.answer===opt ? "" : "secondary");
+      b.onclick = () => saveAnswer(q.id, opt);
+      row.append(b);
+    }
+    card.append(row);
+    const free = el("input"); free.placeholder = "…or write your own answer";
+    if (current && !q.answer_options.includes(current.answer)) free.value = current.answer;
+    const save = el("button", "Save", "small");
+    save.onclick = () => { if (free.value.trim()) saveAnswer(q.id, free.value.trim()); };
+    const fr = el("div", null, "row"); fr.append(free, save);
+    card.append(el("p"), fr);
+    v.append(card);
+  }
+  v.append(el("h2", "Last 7 days"));
+  const days = Array.from({length:7}, (_,i) => todayStr(dayOffset(i-6)));
+  const table = el("table");
+  const head = el("tr"); head.append(el("th", "Question"));
+  days.forEach(d => head.append(el("th", d.slice(5))));
+  table.append(head);
+  for (const q of questions) {
+    const tr = el("tr"); tr.append(el("td", q.prompt));
+    for (const d of days) {
+      const a = answers.find(x => x.question_id===q.id && x.answer_date===d);
+      tr.append(el("td", a ? a.answer : "·"));
+    }
+    table.append(tr);
+  }
+  const sc = el("div", null, "scrollx"); sc.append(table); v.append(sc);
+}
+
+function viewSummary(v) {
+  v.append(el("h2", "Your summary"));
+  for (const days of [7, 30]) {
+    const since = Date.now() - days*864e5;
+    const cs = checkins.filter(c => new Date(c.created_at) >= since);
+    const card = el("div", null, "card");
+    card.append(el("h2", "Last " + days + " days"));
+    if (cs.length) {
+      const avg = cs.reduce((a,c)=>a+c.rating,0)/cs.length;
+      card.append(el("p", "Average check-in: " + avg.toFixed(1) + " / 5 (" + RATING_WORDS[Math.round(avg)] + ")"));
+      card.append(el("p", "Check-ins: " + cs.length));
+    } else card.append(el("p", "No check-ins yet in this period.", "muted"));
+    const counts = {};
+    entries.filter(e => new Date(e.created_at) >= since)
+      .forEach(e => e.status_names.forEach(n => counts[n] = (counts[n]||0)+1));
+    const top = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    if (top.length) {
+      const p = el("p", "Most-used statuses: ");
+      top.forEach(([n,c]) => p.append(el("span", n + " ×" + c, "chip")));
+      card.append(p);
+    }
+    const wrapDays = new Set(answers.filter(a => a.answer_date >= todayStr(dayOffset(-(days-1)))).map(a=>a.answer_date)).size;
+    card.append(el("p", "Wrapup days completed: " + wrapDays + " of " + days));
+    v.append(card);
+  }
+}
+function viewCustomize(v) {
+  v.append(el("h2", "Make it yours"));
+  v.append(el("h2", "Your statuses"));
+  for (const s of statuses) {
+    const card = el("div", null, "card");
+    const name = el("input"); name.value = s.name; name.maxLength = 60;
+    const row = el("div", null, "row");
+    const save = el("button", "Save name", "small");
+    save.onclick = async () => {
+      if (!name.value.trim()) return;
+      const { error } = await client.from("statuses").update({ name:name.value.trim() }).eq("id", s.id);
+      if (error) return toast("Could not save.");
+      s.name = name.value.trim(); toast("Saved 🌸");
+    };
+    const del = el("button", "Delete", "secondary small");
+    del.onclick = async () => {
+      if (!confirm("Delete the status “" + s.name + "”? Past timeline entries keep the name.")) return;
+      const { error } = await client.from("statuses").delete().eq("id", s.id);
+      if (error) return toast("Could not delete.");
+      statuses = statuses.filter(x => x.id !== s.id); toast("Deleted."); render();
+    };
+    row.append(save, del);
+    const file = el("input"); file.type = "file"; file.accept = "image/*";
+    file.onchange = async () => {
+      const f = file.files[0]; if (!f) return;
+      const ext = (f.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const path = user.id + "/" + s.id + "." + ext;
+      const { error } = await client.storage.from("status-photos").upload(path, f, { upsert:true });
+      if (error) return toast("Photo could not be added.");
+      const { error: e2 } = await client.from("statuses").update({ photo_path:path }).eq("id", s.id);
+      if (e2) return toast("Photo could not be added.");
+      toast("Photo added 🌸"); await loadAll(); render();
+    };
+    if (s.photo_path && photoUrls[s.photo_path]) { const img = el("img"); img.src = photoUrls[s.photo_path]; img.alt=""; img.style.cssText="width:6rem;height:4rem;object-fit:cover;border-radius:10px"; card.append(img); }
+    card.append(el("label", "Name"), name, el("p"), row, el("label", "Photo"), file);
+    v.append(card);
+  }
+  const addCard = el("div", null, "card");
+  const newName = el("input"); newName.placeholder = "New status name"; newName.id = "new-status-name";
+  const addBtn = el("button", "Add status");
+  addBtn.onclick = async () => {
+    if (!newName.value.trim()) return toast("Give it a name first.");
+    const { data, error } = await client.from("statuses")
+      .insert({ user_id:user.id, name:newName.value.trim(), sort_order:statuses.length }).select().single();
+    if (error) return toast("Could not add.");
+    statuses.push(data); toast("Added 🌸"); render();
+  };
+  addCard.append(newName, el("p"), addBtn);
+  v.append(addCard);
+
+  v.append(el("h2", "Your wrapup questions"));
+  for (const q of questions) {
+    const card = el("div", null, "card");
+    const prompt = el("input"); prompt.value = q.prompt;
+    const opts = el("textarea"); opts.rows = 3; opts.value = q.answer_options.join("\n");
+    const row = el("div", null, "row");
+    const save = el("button", "Save", "small");
+    save.onclick = async () => {
+      const options = opts.value.split("\n").map(s=>s.trim()).filter(Boolean);
+      const { error } = await client.from("wrapup_questions")
+        .update({ prompt:prompt.value.trim(), answer_options:options }).eq("id", q.id);
+      if (error) return toast("Could not save.");
+      q.prompt = prompt.value.trim(); q.answer_options = options; toast("Saved 🌸");
+    };
+    const del = el("button", "Delete", "secondary small");
+    del.onclick = async () => {
+      if (!confirm("Delete this question and its answers?")) return;
+      const { error } = await client.from("wrapup_questions").delete().eq("id", q.id);
+      if (error) return toast("Could not delete.");
+      questions = questions.filter(x => x.id !== q.id); toast("Deleted."); render();
+    };
+    row.append(save, del);
+    card.append(el("label", "Question"), prompt, el("label", "Answer choices (one per line — leave empty for write-your-own)"), opts, el("p"), row);
+    v.append(card);
+  }
+  const qCard = el("div", null, "card");
+  const newQ = el("input"); newQ.placeholder = "New question";
+  const newOpts = el("textarea"); newOpts.rows = 3; newOpts.placeholder = "Answer choices, one per line (optional)";
+  const addQ = el("button", "Add question");
+  addQ.onclick = async () => {
+    if (!newQ.value.trim()) return toast("Write the question first.");
+    const options = newOpts.value.split("\n").map(s=>s.trim()).filter(Boolean);
+    const { data, error } = await client.from("wrapup_questions")
+      .insert({ user_id:user.id, prompt:newQ.value.trim(), answer_options:options, sort_order:questions.length }).select().single();
+    if (error) return toast("Could not add.");
+    questions.push(data); toast("Added 🌸"); render();
+  };
+  qCard.append(newQ, el("p"), newOpts, el("p"), addQ);
+  v.append(qCard);
+
+  v.append(el("h2", "Times"));
+  const tCard = el("div", null, "card");
+  const wt = el("input"); wt.type = "time"; wt.value = settings.wrapup_time.slice(0,5);
+  const cs = el("input"); cs.type = "number"; cs.min = 0; cs.max = 23; cs.value = settings.checkin_start;
+  const ce = el("input"); ce.type = "number"; ce.min = 0; ce.max = 23; ce.value = settings.checkin_end;
+  const saveT = el("button", "Save times");
+  saveT.onclick = async () => {
+    const upd = { wrapup_time: wt.value || "20:00",
+      checkin_start: Math.min(23, Math.max(0, Number(cs.value)||0)),
+      checkin_end: Math.min(23, Math.max(0, Number(ce.value)||0)) };
+    const { error } = await client.from("user_settings").update(upd).eq("user_id", user.id);
+    if (error) return toast("Could not save.");
+    Object.assign(settings, upd); toast("Saved 🌸"); render();
+  };
+  tCard.append(el("label", "Daily wrapup starts at"), wt,
+    el("label", "Check-in grid starts (hour, 0–23)"), cs,
+    el("label", "Check-in grid ends (hour, 0–23)"), ce, el("p"), saveT);
+  v.append(tCard);
+}
+
+const VIEWS = { Today:viewToday, Timeline:viewTimeline, Wrapup:viewWrapup, Summary:viewSummary, Customize:viewCustomize };
+function render() {
+  const nav = $("tabs"); nav.replaceChildren();
+  for (const name of Object.keys(VIEWS)) {
+    const b = el("button", name, name === tab ? "active" : "");
+    b.onclick = () => { tab = name; render(); window.scrollTo(0,0); };
+    nav.append(b);
+  }
+  const v = $("view"); v.replaceChildren();
+  VIEWS[tab](v);
+}
+
+async function boot() {
+  const { data } = await client.auth.getSession();
+  user = data.session?.user || null;
+  $("loading").classList.add("hidden");
+  if (!user) {
+    $("signedout").classList.remove("hidden");
+    $("authmsg").textContent = authError ? "Sign-in was not completed. This app is private." : "";
+    return;
+  }
+  const { data: profile } = await client.from("profiles").select("user_id").eq("user_id", user.id).maybeSingle();
+  if (!profile) {
+    $("signedout").classList.remove("hidden");
+    $("authmsg").textContent = "This account is not on the allow list.";
+    $("signin").classList.add("hidden");
+    return;
+  }
+  try { await loadAll(); }
+  catch (e) { $("loading").classList.remove("hidden"); $("loading").textContent = "Something went wrong loading. Please refresh."; return; }
+  $("app").classList.remove("hidden");
+  $("tabs").classList.remove("hidden");
   render();
+}
+$("signin").onclick = async () => {
+  $("authmsg").textContent = "Opening Google sign-in…";
+  const { error } = await client.auth.signInWithOAuth({ provider:"google",
+    options:{ redirectTo: location.origin + location.pathname } });
+  if (error) $("authmsg").textContent = "Sign-in could not start. Please try again.";
+};
+$("signout").onclick = async () => { await client.auth.signOut(); location.reload(); };
+let booted = false;
+client.auth.onAuthStateChange(() => { if (!booted) { booted = true; boot(); } });
+setTimeout(() => { if (!booted) { booted = true; boot(); } }, 1500);
 </script>
 </body>
 </html>
