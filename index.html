@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://neygtzkpjakthdmxzdub.supabase.co wss://neygtzkpjakthdmxzdub.supabase.co; img-src 'self' data:; base-uri 'none'">
+<title>Delta Bloom</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh;
+         display: grid; place-items: center; background: #f4f7f0; color: #243020; }
+  @media (prefers-color-scheme: dark) { body { background: #17201a; color: #e6efe2; } }
+  main { text-align: center; padding: 2rem; max-width: 22rem; }
+  .mark { font-size: 3rem; line-height: 1; }
+  h1 { margin: .5rem 0 .25rem; font-size: 1.8rem; }
+  p { opacity: .8; }
+  button { font: inherit; padding: .7rem 1.4rem; border-radius: 999px; border: 0;
+           background: #4a7c59; color: #fff; cursor: pointer; margin-top: 1rem; }
+  button.secondary { background: transparent; color: inherit; border: 1px solid currentColor; }
+  #status { min-height: 1.4em; font-size: .95rem; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-hidden="true">🌸</div>
+  <h1>Delta Bloom</h1>
+  <p id="tagline">A quiet place to keep track of your days.</p>
+  <p id="status">Loading…</p>
+  <button id="signin" class="hidden">Sign in with Google</button>
+  <button id="signout" class="secondary hidden">Sign out</button>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+  const SUPABASE_URL = "https://neygtzkpjakthdmxzdub.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Om-3J7_B54CGCh03QNoSCQ__CDgTw-R";
+  const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true }
+  });
+
+  const statusEl = document.getElementById("status");
+  const signinBtn = document.getElementById("signin");
+  const signoutBtn = document.getElementById("signout");
+
+  async function render() {
+    const { data, error } = await client.auth.getSession();
+    if (error) { statusEl.textContent = "Something went wrong. Please try again."; return; }
+    const user = data.session?.user;
+    if (!user) {
+      statusEl.textContent = "";
+      signinBtn.classList.remove("hidden");
+      signoutBtn.classList.add("hidden");
+      return;
+    }
+    signinBtn.classList.add("hidden");
+    signoutBtn.classList.remove("hidden");
+    // Profile row is created by a database trigger for allow-listed users.
+    const { data: profile, error: profileError } = await client
+      .from("profiles").select("email, created_at").eq("user_id", user.id).maybeSingle();
+    if (profileError) {
+      statusEl.textContent = "Signed in as " + user.email + ", but your profile could not be loaded.";
+    } else if (!profile) {
+      statusEl.textContent = "Signed in as " + user.email + ". This account is not on the allow list.";
+    } else {
+      statusEl.textContent = "Welcome back, " + profile.email + ". Sign-in test passed.";
+    }
+  }
+
+  signinBtn.addEventListener("click", async () => {
+    statusEl.textContent = "Opening Google sign-in…";
+    const { error } = await client.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) statusEl.textContent = "Sign-in could not start. Please try again.";
+  });
+
+  signoutBtn.addEventListener("click", async () => {
+    await client.auth.signOut();
+    render();
+  });
+
+  client.auth.onAuthStateChange(() => render());
+  render();
+</script>
+</body>
+</html>
